@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using CCLite.Services;
@@ -20,6 +21,11 @@ public partial class SystemPage : UserControl
             _suppress = true;
             WinKeyToggle.IsChecked = GMReg.Get(GMReg.ValWinKey, 0) == 1;
             AutoStartToggle.IsChecked = AutoStart.IsEnabled();
+            AutoStartHint.Text = AutoStart.CachedEnabled
+                ? (AutoStart.LastUsedFallback || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "控制中心.lnk"))
+                    ? "已启用（启动文件夹方式：每次登录需确认一次管理员授权）"
+                    : "已启用（任务计划 CCLitePanel：登录静默启动）")
+                : AutoStartHint.Text;
             _suppress = false;
             RefreshDiag();
         };
@@ -123,8 +129,18 @@ public partial class SystemPage : UserControl
         if (_suppress || !IsLoaded) return;
         bool on = AutoStartToggle.IsChecked == true;
         bool ok = AutoStart.Set(on);
-        AutoStartHint.Text = on
-            ? (ok ? "已创建开机任务（任务计划程序 → CCLitePanel）" : "创建开机任务失败")
-            : (ok ? "通过任务计划程序以最高权限随登录启动（保持风扇曲线与灯效联动后台生效）" : "删除开机任务失败");
+        // 勾选框永远反映真实状态（设置失败时回弹）
+        _suppress = true;
+        AutoStartToggle.IsChecked = AutoStart.CachedEnabled;
+        _suppress = false;
+
+        if (on && ok)
+            AutoStartHint.Text = AutoStart.LastUsedFallback
+                ? "已启用（启动文件夹方式：此系统版本任务计划异常，每次登录需确认一次管理员授权）"
+                : "已启用（任务计划 CCLitePanel：登录静默启动，不弹窗口）";
+        else if (on)
+            AutoStartHint.Text = "设置开机自启失败";
+        else
+            AutoStartHint.Text = "已关闭。通过任务计划程序以最高权限随登录启动（保持风扇曲线与灯效联动后台生效）";
     }
 }
