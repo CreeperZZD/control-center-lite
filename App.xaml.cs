@@ -296,7 +296,6 @@ public partial class App : Application
     private System.Windows.Forms.ToolStripMenuItem _miModeOffice, _miModeGaming, _miModePerf;
     private System.Windows.Forms.ToolStripMenuItem _miBriOff, _miBriMid, _miBriFull;
     private System.Windows.Forms.ToolStripMenuItem _miLedOn, _miWinKey, _miAutoStart;
-    private bool _autoStartCached;
 
     private void BuildTrayMenu(System.Windows.Forms.ContextMenuStrip menu)
     {
@@ -362,13 +361,13 @@ public partial class App : Application
 
         _miLedOn.Checked = GMReg.Get(GMReg.ValLedWizard, 1) == 1;
         _miWinKey.Checked = GMReg.Get(GMReg.ValWinKey, 0) == 1;
-        _miAutoStart.Checked = _autoStartCached;
+        _miAutoStart.Checked = AutoStart.CachedEnabled;
     }
 
     /// <summary>后台刷新开机自启缓存（schtasks 查询较慢，不放在右键路径上）。</summary>
     private void RefreshAutoStartCache()
     {
-        System.Threading.Tasks.Task.Run(() => _autoStartCached = AutoStart.IsEnabled());
+        System.Threading.Tasks.Task.Run(() => AutoStart.IsEnabled());
     }
 
     private static System.Windows.Forms.ToolStripMenuItem AddRadioMenuItem(System.Windows.Forms.ToolStripMenuItem parent, string text, Action onClick)
@@ -429,7 +428,6 @@ public partial class App : Application
         var (profile, moduleId) = LedService.ProfileForMode(curMode);
         LedService.SetProfileOn(profile, on);
         LedService.ApplyProfile(profile, moduleId);   // 开=应用档案 关=熄灭
-        System.Threading.Tasks.Task.Run(() => _autoStartCached = AutoStart.IsEnabled());
     }
 
     private void TrayToast(string msg)

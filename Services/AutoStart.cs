@@ -8,6 +8,9 @@ public static class AutoStart
 {
     public const string TaskName = "CCLitePanel";
 
+    /// <summary>最近一次已知状态（托盘菜单直接读它，避免每次展开都跑 schtasks）。</summary>
+    public static bool CachedEnabled { get; private set; }
+
     private static bool RunSchtasks(string args)
     {
         try
@@ -22,7 +25,11 @@ public static class AutoStart
         catch { return false; }
     }
 
-    public static bool IsEnabled() => RunSchtasks($"/Query /TN {TaskName}");
+    public static bool IsEnabled()
+    {
+        CachedEnabled = RunSchtasks($"/Query /TN {TaskName}");
+        return CachedEnabled;
+    }
 
     public static bool Set(bool on)
     {
@@ -30,8 +37,12 @@ public static class AutoStart
         {
             var exe = Environment.ProcessPath;
             // --tray：开机启动只驻留托盘，不弹出主界面
-            return RunSchtasks($"/Create /TN {TaskName} /TR \"\\\"{exe}\\\" --tray\" /SC ONLOGON /RL HIGHEST /F");
+            bool ok = RunSchtasks($"/Create /TN {TaskName} /TR \"\\\"{exe}\\\" --tray\" /SC ONLOGON /RL HIGHEST /F");
+            if (ok) CachedEnabled = true;
+            return ok;
         }
-        return RunSchtasks($"/Delete /TN {TaskName} /F");
+        bool ok2 = RunSchtasks($"/Delete /TN {TaskName} /F");
+        if (ok2) CachedEnabled = false;
+        return ok2;
     }
 }
